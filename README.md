@@ -2,7 +2,7 @@
 
 MCP server for [storyset.com](https://storyset.com) — search, download, and recolor free illustrations from any MCP client.
 
-Runs as a **remote MCP server on Cloudflare Workers** (McpAgent + Durable Objects, [`agents`](https://www.npmjs.com/package/agents) SDK).
+Runs as a **remote MCP server on Cloudflare Workers** (stateless streamable HTTP via the [`agents`](https://www.npmjs.com/package/agents) SDK, no Durable Objects).
 
 ## Try it
 
@@ -39,7 +39,7 @@ npx @modelcontextprotocol/inspector https://storyset-mcp.engdawood.com/mcp
 
 Then ask: *"Find storyset illustrations about developers and give me the top 3 SVGs."*
 
-Transports: `/mcp` (Streamable HTTP, modern clients) and `/sse` (legacy clients). Prefer to run your own copy? See [Deploy your own instance](#deploy-your-own-instance).
+Transport: `/mcp` (Streamable HTTP). The legacy `/sse` transport was removed; it returns `410 Gone`. Prefer to run your own copy? See [Deploy your own instance](#deploy-your-own-instance).
 
 ## Tools
 
@@ -92,7 +92,6 @@ Mappings take 3- or 6-digit hex, case-insensitive. Recolor is SVG-only — it's 
 | Path | Purpose |
 |------|---------|
 | `/mcp` | Streamable HTTP transport (modern MCP clients) |
-| `/sse` | SSE transport (legacy MCP clients) |
 | `/f/recolor.svg?src=<asset_url>&map=<json>` | Serves a recolored SVG. Generated for you by `download` / `recolor_svg` — no need to build it by hand. |
 | `/` | Server info JSON (`name`, `version`, `endpoints`) |
 
@@ -113,7 +112,7 @@ pnpm install
 pnpm dev        # wrangler dev → http://127.0.0.1:8787
 ```
 
-Point a client at `http://127.0.0.1:8787/mcp` (or `/sse`):
+Point a client at `http://127.0.0.1:8787/mcp`:
 
 ```bash
 claude mcp add --transport http storyset-local http://127.0.0.1:8787/mcp
@@ -136,17 +135,17 @@ pnpm wrangler login
 pnpm deploy
 ```
 
-Wrangler provisions the Durable Objects namespace (`MCP_OBJECT`, class `StorysetMCP`) automatically from `wrangler.jsonc` on first deploy, and creates the DNS record and certificate for the custom domain.
+Wrangler creates the DNS record and certificate for the custom domain.
 
 ## Project layout
 
 ```
 worker/
-  index.ts      # Worker entry: StorysetMCP (McpAgent) + tool registration + routing
+  index.ts      # Worker entry: tool registration (per-request McpServer) + routing
   lib.ts        # storyset.com scraping + SVG palette/recolor logic
 scripts/
   smoke.mjs     # MCP client smoke test (tools/list + live search)
-wrangler.jsonc  # Worker config: custom domain, Durable Objects binding, migration
+wrangler.jsonc  # Worker config: custom domain, rate limiter, DO class deletion migration
 ```
 
 ## Notes
