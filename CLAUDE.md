@@ -1,6 +1,6 @@
 # mcp-storyset
 
-Remote MCP server on Cloudflare Workers (`worker/index.ts`, `worker/lib.ts`), served at `storyset-mcp.engdawood.com` over `/sse` and `/mcp`.
+Remote MCP server on Cloudflare Workers (`worker/index.ts`, `worker/lib.ts`), served at `storyset-mcp.engdawood.com` statelessly over `/mcp` (no Durable Objects; `/sse` returns 410).
 
 ## Cloudflare
 
